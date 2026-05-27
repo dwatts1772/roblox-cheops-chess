@@ -8,6 +8,7 @@
 		"cheops-chess:out/client/controllers/game-controller@GameController": "client/controllers/game-controller@GameController",
 		"cheops-chess:out/server/services/board-service@BoardService": "server/services/board-service@BoardService",
 		"cheops-chess:out/server/services/move-validation-service@MoveValidationService": "server/services/move-validation-service@MoveValidationService",
+		"cheops-chess:out/server/services/player-platform-service@PlayerPlatformService": "server/services/player-platform-service@PlayerPlatformService",
 		"cheops-chess:out/server/services/game-service@GameService": "server/services/game-service@GameService",
 		"cheops-chess:out/server/services/matchmaking-service@MatchmakingService": "server/services/matchmaking-service@MatchmakingService",
 		"cheops-chess:out/shared/network@GlobalEvents": "shared/network@GlobalEvents",

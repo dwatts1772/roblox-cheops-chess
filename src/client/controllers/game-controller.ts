@@ -1,8 +1,10 @@
 import { Controller, OnStart } from "@flamework/core";
+import { Workspace } from "@rbxts/services";
 import { BoardController } from "./board-controller";
 import { InputController } from "./input-controller";
 import { UIController } from "./ui-controller";
 import { GlobalEvents } from "shared/network";
+import { BOARD_CENTER } from "shared/constants";
 import { deserializeGameState } from "shared/board/board-utils";
 import {
 	GameEvent,
@@ -93,6 +95,7 @@ export class GameController implements OnStart {
 		this.isMyTurn = this.currentState.currentTurn === this.myColor;
 
 		this.boardController.buildBoard(this.currentState);
+		this.setupCamera(color);
 		this.uiController.showGameStart(color, opponentName);
 		this.uiController.updateHUD(this.currentState, this.myColor, this.isMyTurn);
 	}
@@ -140,6 +143,16 @@ export class GameController implements OnStart {
 		if (!this.sessionId) return;
 		const client = GlobalEvents.createClient({});
 		client.requestLegalDrops.fire(this.sessionId);
+	}
+
+	private setupCamera(color: PlayerColor): void {
+		const camera = Workspace.CurrentCamera;
+		if (!camera) return;
+
+		camera.CameraType = Enum.CameraType.Scriptable;
+		const isWhite = color === PlayerColor.White;
+		const camPos = new Vector3(0, 30, isWhite ? 40 : -40);
+		camera.CFrame = CFrame.lookAt(camPos, BOARD_CENTER);
 	}
 
 	getCurrentState(): GameState | undefined {

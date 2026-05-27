@@ -87,3 +87,10 @@ export function isBlackPromotionRow(pos: CellPosition): boolean {
 
 export const CELL_SIZE = 4;
 export const CELL_HEIGHT = 0.5;
+
+export const PLATFORM_SIZE = new Vector3(20, 1, 10);
+export const WHITE_PLATFORM_POS = new Vector3(0, -0.5, 28);
+export const BLACK_PLATFORM_POS = new Vector3(0, -0.5, -28);
+export const WHITE_SPAWN_POS = new Vector3(0, 3, 28);
+export const BLACK_SPAWN_POS = new Vector3(0, 3, -28);
+export const BOARD_CENTER = new Vector3(0, 0, 0);

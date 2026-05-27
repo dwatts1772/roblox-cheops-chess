@@ -2,6 +2,7 @@ import { Service, OnStart } from "@flamework/core";
 import { Players } from "@rbxts/services";
 import { BoardService } from "./board-service";
 import { MoveValidationService } from "./move-validation-service";
+import { PlayerPlatformService } from "./player-platform-service";
 import { GlobalEvents, GlobalFunctions } from "shared/network";
 import { createBowlGuardId } from "shared/constants";
 import { isPromotionCell, oppositeColor } from "shared/board/board-geometry";
@@ -41,6 +42,7 @@ export class GameService implements OnStart {
 	constructor(
 		private boardService: BoardService,
 		private moveValidation: MoveValidationService,
+		private playerPlatformService: PlayerPlatformService,
 	) {}
 
 	onStart(): void {
@@ -102,6 +104,8 @@ export class GameService implements OnStart {
 		this.sessions.set(sessionId, session);
 		this.playerSessions.set(white.UserId, sessionId);
 		this.playerSessions.set(black.UserId, sessionId);
+
+		this.playerPlatformService.setupPlatforms(sessionId, white, black);
 
 		const serialized = serializeGameState(state);
 		const server = GlobalEvents.createServer({});
@@ -389,6 +393,7 @@ export class GameService implements OnStart {
 		const session = this.sessions.get(sessionId);
 		if (!session) return;
 
+		this.playerPlatformService.cleanupPlatforms(sessionId);
 		this.playerSessions.delete(session.white.UserId);
 		this.playerSessions.delete(session.black.UserId);
 		this.sessions.delete(sessionId);
