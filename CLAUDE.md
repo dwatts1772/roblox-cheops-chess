@@ -24,7 +24,9 @@ out/                 → Compiled Luau output (do not edit directly)
 
 ## Authoritative Documents
 - `docs/HOW_TO_PLAY.md` — Finalized game rules
-- `docs/DEVELOPMENT_PHASES.md` — Original Godot implementation plan (reference only; now targeting Roblox)
+- `docs/DEVELOPMENT_PHASES.md` — Implementation phases (Roblox)
+- `docs/FEATURE_ROADMAP.md` — Full feature roadmap for public launch
+- `docs/TODOs.md` — Task checklist
 - `docs/RESEARCH.md` — Lore and research findings
 
 ## Workflow

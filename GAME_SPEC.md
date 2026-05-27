@@ -1,18 +1,19 @@
-# Kaitain Cheops Board: Game Specification & Godot Implementation Guide
+# Kaitain Cheops Board: Game Specification
 
 > **IMPORTANT:** This is the original draft specification. The finalized, authoritative documents are:
 > - **[docs/HOW_TO_PLAY.md](docs/HOW_TO_PLAY.md)** — Complete game rules (finalized)
-> - **[docs/DEVELOPMENT_PHASES.md](docs/DEVELOPMENT_PHASES.md)** — Implementation plan (finalized)
+> - **[docs/DEVELOPMENT_PHASES.md](docs/DEVELOPMENT_PHASES.md)** — Implementation phases (finalized)
+> - **[docs/FEATURE_ROADMAP.md](docs/FEATURE_ROADMAP.md)** — Full feature roadmap for public launch
 > - **[docs/RESEARCH.md](docs/RESEARCH.md)** — Research findings from lore, fan reconstructions, and film analysis
 >
 > Key differences from this draft: center apex (not top), Guard stacking mechanic, bowl/drop deployment system, two win conditions (Cheops Victory + Checkmate), promotion at opponent's back edge.
 
 ## Document Overview
 
-This document provides the initial specification and lore context for implementing the Kaitain Cheops Board game from the Dune universe in Godot Engine. It includes game lore, visual references, and early design notes. For the finalized rules and development plan, see the documents linked above.
+This document provides the initial specification and lore context for implementing the Kaitain Cheops Board game from the Dune universe. It includes game lore, visual references, and early design notes. For the finalized rules and development plan, see the documents linked above.
 
 **Intended audience:** LLM assistants, game developers
-**Target engine:** Godot 4.x (2D)
+**Target platform:** Roblox (roblox-ts + Flamework)
 **Complexity level:** Low-to-moderate (3/10 for prototype, 5/10 for polished version)
 
 ---
@@ -186,7 +187,9 @@ The game is a draw if:
 
 ---
 
-## Part 3: Godot Implementation Guide
+## Part 3: Implementation Guide
+
+> **Note:** This section was originally written for Godot 4.x. The project now targets Roblox with roblox-ts + Flamework. See `docs/DEVELOPMENT_PHASES.md` for the current Roblox implementation plan and `docs/FEATURE_ROADMAP.md` for the full launch roadmap. The architectural principles below still apply, but code examples and project structure are outdated.
 
 ### Development Philosophy
 
@@ -648,7 +651,7 @@ Once the core game is complete, consider these enhancements:
 
 \begin{itemize}
 \item **Local Multiplayer:** Hot-seat mode (already included in base implementation)
-\item **Online Multiplayer:** Use Godot's built-in networking or third-party services
+\item **Online Multiplayer:** Built-in via Roblox networking (Flamework remotes)
 \item **Matchmaking:** Ranked play, casual matches
 \item **Spectator Mode:** Watch ongoing games
 \end{itemize}
@@ -716,7 +719,7 @@ $$
 **Version:** 1.0  
 **Last Updated:** March 24, 2026  
 **Author:** Reconstructed from Dune lore and fan analysis  
-**Target Engine:** Godot 4.x  
+**Target Platform:** Roblox (roblox-ts + Flamework)  
 **License:** Use freely for non-commercial and commercial projects
 
 **Notes for LLM Implementation:**
