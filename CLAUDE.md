@@ -1,11 +1,30 @@
 # CLAUDE.md
 
 ## Project
-Kaitain Cheops Board — a 2-player strategy game built in Godot 4.x (2D), inspired by Dune's "pyramid chess."
+Kaitain Cheops Board — a 2-player multiplayer strategy board game for Roblox, inspired by Dune's "pyramid chess." Built with roblox-ts + Flamework.
+
+## Tech Stack
+- **roblox-ts** — TypeScript-to-Luau compiler
+- **Flamework** — Game framework (`@Service`, `@Controller`, networking, DI)
+- **Rojo** — File sync to Roblox Studio
+- **Package manager**: npm
+
+## Build Commands
+- `npx rbxtsc` — compile TypeScript to Luau
+- `npx rbxtsc -w` — watch mode (auto-recompile on changes)
+- `rojo serve` — sync compiled output to Roblox Studio
+
+## Project Structure
+```
+src/shared/          → ReplicatedStorage (types, constants, board logic, game logic, networking)
+src/server/          → ServerScriptService (services: game, board, validation, matchmaking)
+src/client/          → StarterPlayerScripts (controllers: game, board, input, UI)
+out/                 → Compiled Luau output (do not edit directly)
+```
 
 ## Authoritative Documents
 - `docs/HOW_TO_PLAY.md` — Finalized game rules
-- `docs/DEVELOPMENT_PHASES.md` — Implementation plan (Phases 1-3 for prototype)
+- `docs/DEVELOPMENT_PHASES.md` — Original Godot implementation plan (reference only; now targeting Roblox)
 - `docs/RESEARCH.md` — Lore and research findings
 
 ## Workflow
@@ -24,5 +43,7 @@ Kaitain Cheops Board — a 2-player strategy game built in Godot 4.x (2D), inspi
 - Remote: git@github.com:dwatts1772/cheops-chess.git
 - Branch: main
 
-## Environment Variables
-Some environment variables are located in the `.env` file in this project including the GODOT Executable
+## Board Geometry
+- 7x7 full grid = 49 cells, rendered rotated 45° as a diamond
+- Apex at logical coordinate (3,3)
+- White starts at bottom (high rows), Black at top (low rows)
