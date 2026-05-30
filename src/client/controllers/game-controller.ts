@@ -7,6 +7,7 @@ import { GlobalEvents } from "shared/network";
 import { BOARD_CENTER } from "shared/constants";
 import { deserializeGameState } from "shared/board/board-utils";
 import {
+	CellPosition,
 	GameEvent,
 	GameResult,
 	GameState,
@@ -54,6 +55,10 @@ export class GameController implements OnStart {
 			this.inputController.onLegalDropsReceived(drops);
 		});
 
+		client.legalStackMovesResponse.connect((sessionId, col, row, mode, moves) => {
+			this.inputController.onLegalStackMovesReceived(col, row, moves);
+		});
+
 		client.gameEnded.connect((sessionId, result, winnerColor) => {
 			this.onGameEnded(sessionId, result, winnerColor);
 		});
@@ -64,6 +69,16 @@ export class GameController implements OnStart {
 
 		client.opponentDisconnected.connect(() => {
 			this.uiController.showDisconnected();
+		});
+
+		client.timerSync.connect((sessionId, remainingSeconds) => {
+			if (sessionId !== this.sessionId) return;
+			this.uiController.updateTimer(remainingSeconds);
+		});
+
+		client.timerExpired.connect((sessionId) => {
+			if (sessionId !== this.sessionId) return;
+			this.uiController.updateTimer(0);
 		});
 
 		this.uiController.setOnDropMode(() => {
@@ -137,6 +152,13 @@ export class GameController implements OnStart {
 		if (!this.sessionId) return;
 		const client = GlobalEvents.createClient({});
 		client.requestLegalMoves.fire(this.sessionId, pieceId);
+	}
+
+	requestLegalStackMoves(from: CellPosition, moveAll: boolean): void {
+		if (!this.sessionId) return;
+		const client = GlobalEvents.createClient({});
+		const mode = moveAll ? "moveAll" : "splitOne";
+		client.requestLegalStackMoves.fire(this.sessionId, from.col, from.row, mode);
 	}
 
 	requestLegalDrops(): void {

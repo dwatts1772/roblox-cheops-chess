@@ -3,7 +3,8 @@ import { Players } from "@rbxts/services";
 import { BoardService } from "./board-service";
 import { MoveValidationService } from "./move-validation-service";
 import { PlayerPlatformService } from "./player-platform-service";
-import { GlobalEvents, GlobalFunctions } from "shared/network";
+import { TimerService } from "./timer-service";
+import { GlobalEvents, GlobalFunctions, StackMoveMode } from "shared/network";
 import { createBowlGuardId } from "shared/constants";
 import { isPromotionCell, oppositeColor } from "shared/board/board-geometry";
 import {
@@ -16,6 +17,7 @@ import {
 import { hashBoardState } from "shared/game/state-hash";
 import {
 	GameEvent,
+	CellPosition,
 	GamePhase,
 	GameResult,
 	GameState,
@@ -23,6 +25,7 @@ import {
 	PieceKind,
 	PlayerColor,
 	SerializedPlayerAction,
+	TimerConfig,
 } from "shared/types";
 
 interface GameSession {
@@ -39,10 +42,13 @@ export class GameService implements OnStart {
 	private sessions = new Map<string, GameSession>();
 	private playerSessions = new Map<number, string>();
 
+	private readonly timerConfig: TimerConfig = { enabled: true, moveTimeSeconds: 60 };
+
 	constructor(
 		private boardService: BoardService,
 		private moveValidation: MoveValidationService,
 		private playerPlatformService: PlayerPlatformService,
+		private timerService: TimerService,
 	) {}
 
 	onStart(): void {
@@ -59,6 +65,10 @@ export class GameService implements OnStart {
 
 		server.requestLegalDrops.connect((player, sessionId) => {
 			this.handleLegalDrops(player, sessionId);
+		});
+
+		server.requestLegalStackMoves.connect((player, sessionId, col, row, mode) => {
+			this.handleLegalStackMoves(player, sessionId, { col, row }, mode === "moveAll");
 		});
 
 		server.resign.connect((player, sessionId) => {
@@ -86,6 +96,10 @@ export class GameService implements OnStart {
 		Players.PlayerRemoving.Connect((player) => {
 			this.handlePlayerLeave(player);
 		});
+
+		this.timerService.onExpired((sessionId, expiredPlayer) => {
+			this.handleTimerExpired(sessionId, expiredPlayer as PlayerColor);
+		});
 	}
 
 	createGame(sessionId: string, white: Player, black: Player): void {
@@ -111,6 +125,8 @@ export class GameService implements OnStart {
 		const server = GlobalEvents.createServer({});
 		server.matchFound.fire(white, sessionId, PlayerColor.White, black.Name, serialized);
 		server.matchFound.fire(black, sessionId, PlayerColor.Black, white.Name, serialized);
+
+		this.timerService.startTimer(sessionId, this.timerConfig, PlayerColor.White, white, black);
 	}
 
 	private getSession(sessionId: string): GameSession | undefined {
@@ -249,6 +265,7 @@ export class GameService implements OnStart {
 
 		session.state.currentTurn = enemy;
 		session.state.turnNumber += 1;
+		this.timerService.resetForTurn(sessionId, enemy);
 
 		const posHash = hashBoardState(session.state);
 		session.state.positionHistory.push(posHash);
@@ -283,6 +300,21 @@ export class GameService implements OnStart {
 		const moves = this.moveValidation.getLegalMoves(session.state, pieceId);
 		const server = GlobalEvents.createServer({});
 		server.legalMovesResponse.fire(player, sessionId, pieceId, moves);
+	}
+
+	private handleLegalStackMoves(
+		player: Player,
+		sessionId: string,
+		from: CellPosition,
+		moveAll: boolean,
+	): void {
+		const session = this.getSession(sessionId);
+		if (!session) return;
+
+		const moves = this.moveValidation.getLegalStackMoves(session.state, from, moveAll);
+		const mode: StackMoveMode = moveAll ? "moveAll" : "splitOne";
+		const server = GlobalEvents.createServer({});
+		server.legalStackMovesResponse.fire(player, sessionId, from.col, from.row, mode, moves);
 	}
 
 	private handleLegalDrops(player: Player, sessionId: string): void {
@@ -376,6 +408,22 @@ export class GameService implements OnStart {
 		this.cleanupSession(sessionId);
 	}
 
+	private handleTimerExpired(sessionId: string, expiredPlayer: PlayerColor): void {
+		const session = this.getSession(sessionId);
+		if (!session || session.state.phase !== GamePhase.Playing) return;
+
+		const result =
+			expiredPlayer === PlayerColor.White ? GameResult.BlackCheckmate : GameResult.WhiteCheckmate;
+		session.state.phase = GamePhase.Finished;
+		session.state.result = result;
+
+		const winnerColor = oppositeColor(expiredPlayer);
+		const server = GlobalEvents.createServer({});
+		server.gameEnded.fire(session.white, sessionId, result, winnerColor);
+		server.gameEnded.fire(session.black, sessionId, result, winnerColor);
+		this.cleanupSession(sessionId);
+	}
+
 	private getWinnerColor(result: GameResult): PlayerColor | undefined {
 		switch (result) {
 			case GameResult.WhiteCheops:
@@ -393,6 +441,7 @@ export class GameService implements OnStart {
 		const session = this.sessions.get(sessionId);
 		if (!session) return;
 
+		this.timerService.stopTimer(sessionId);
 		this.playerPlatformService.cleanupPlatforms(sessionId);
 		this.playerSessions.delete(session.white.UserId);
 		this.playerSessions.delete(session.black.UserId);

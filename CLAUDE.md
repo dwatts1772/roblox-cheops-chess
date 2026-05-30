@@ -45,6 +45,11 @@ out/                 → Compiled Luau output (do not edit directly)
 - Remote: git@github.com:dwatts1772/cheops-chess.git
 - Branch: main
 
+## Manual Testing
+- Whenever changes require manual testing in Roblox Studio, write a test plan document to `docs/test-plans/` named after the GitHub issue (e.g., `docs/test-plans/issue-1-core-gameplay-fixes.md`).
+- Each document should cover: setup steps, golden path tests, edge cases, and regression checks.
+- Also output the test steps inline so they're visible in the conversation.
+
 ## Board Geometry
 - 7x7 full grid = 49 cells, rendered rotated 45° as a diamond
 - Apex at logical coordinate (3,3)

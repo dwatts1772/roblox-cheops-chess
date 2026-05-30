@@ -10,13 +10,18 @@ export class UIController implements OnStart {
 	private statusLabel!: TextLabel;
 	private whiteBowlLabel!: TextLabel;
 	private blackBowlLabel!: TextLabel;
+	private timerLabel!: TextLabel;
 	private gameOverFrame!: Frame;
 	private gameOverText!: TextLabel;
 	private searchingLabel!: TextLabel;
 	private bowlButton!: TextButton;
 
+	private splitPopupFrame!: Frame;
+	private splitPopupOverlay!: TextButton;
+
 	private onDropModeCallback?: () => void;
 	private onPlayAgainCallback?: () => void;
+	private onSplitChoiceCallback?: (moveAll: boolean) => void;
 
 	onStart(): void {
 		this.createUI();
@@ -50,6 +55,15 @@ export class UIController implements OnStart {
 		);
 		this.blackBowlLabel.TextSize = 16;
 
+		this.timerLabel = this.createLabel(
+			"TimerLabel",
+			new UDim2(1, -120, 1, -60),
+			new UDim2(0, 100, 0, 40),
+		);
+		this.timerLabel.TextSize = 24;
+		this.timerLabel.Font = Enum.Font.GothamBold;
+		this.timerLabel.Visible = false;
+
 		this.bowlButton = new Instance("TextButton");
 		this.bowlButton.Name = "DropButton";
 		this.bowlButton.Position = new UDim2(0, 10, 0.5, 0);
@@ -74,6 +88,7 @@ export class UIController implements OnStart {
 		this.searchingLabel.Visible = false;
 
 		this.createGameOverUI();
+		this.createSplitPopupUI();
 
 		this.hideAll();
 	}
@@ -127,14 +142,101 @@ export class UIController implements OnStart {
 		});
 	}
 
+	private createSplitPopupUI(): void {
+		this.splitPopupOverlay = new Instance("TextButton");
+		this.splitPopupOverlay.Name = "SplitOverlay";
+		this.splitPopupOverlay.Position = new UDim2(0, 0, 0, 0);
+		this.splitPopupOverlay.Size = new UDim2(1, 0, 1, 0);
+		this.splitPopupOverlay.BackgroundTransparency = 0.7;
+		this.splitPopupOverlay.BackgroundColor3 = new Color3(0, 0, 0);
+		this.splitPopupOverlay.Text = "";
+		this.splitPopupOverlay.Visible = false;
+		this.splitPopupOverlay.ZIndex = 10;
+		this.splitPopupOverlay.Parent = this.screenGui;
+		this.splitPopupOverlay.MouseButton1Click.Connect(() => {
+			this.hideSplitPopup();
+		});
+
+		this.splitPopupFrame = new Instance("Frame");
+		this.splitPopupFrame.Name = "SplitPopup";
+		this.splitPopupFrame.Position = new UDim2(0.5, -110, 0.5, -50);
+		this.splitPopupFrame.Size = new UDim2(0, 220, 0, 100);
+		this.splitPopupFrame.BackgroundColor3 = new Color3(0.12, 0.12, 0.18);
+		this.splitPopupFrame.BackgroundTransparency = 0.05;
+		this.splitPopupFrame.Visible = false;
+		this.splitPopupFrame.ZIndex = 11;
+		this.splitPopupFrame.Parent = this.screenGui;
+
+		const title = new Instance("TextLabel");
+		title.Name = "Title";
+		title.Position = new UDim2(0, 0, 0, 5);
+		title.Size = new UDim2(1, 0, 0, 20);
+		title.BackgroundTransparency = 1;
+		title.Text = "Stack Action";
+		title.TextSize = 14;
+		title.TextColor3 = new Color3(0.8, 0.8, 0.8);
+		title.Font = Enum.Font.GothamBold;
+		title.ZIndex = 12;
+		title.Parent = this.splitPopupFrame;
+
+		const moveAllBtn = new Instance("TextButton");
+		moveAllBtn.Name = "MoveAll";
+		moveAllBtn.Position = new UDim2(0.05, 0, 0, 30);
+		moveAllBtn.Size = new UDim2(0.42, 0, 0, 55);
+		moveAllBtn.Text = "Move All";
+		moveAllBtn.TextSize = 16;
+		moveAllBtn.BackgroundColor3 = new Color3(0.2, 0.55, 0.8);
+		moveAllBtn.TextColor3 = new Color3(1, 1, 1);
+		moveAllBtn.Font = Enum.Font.GothamBold;
+		moveAllBtn.ZIndex = 12;
+		moveAllBtn.Parent = this.splitPopupFrame;
+		moveAllBtn.MouseButton1Click.Connect(() => {
+			this.hideSplitPopup();
+			if (this.onSplitChoiceCallback) this.onSplitChoiceCallback(true);
+		});
+
+		const splitOneBtn = new Instance("TextButton");
+		splitOneBtn.Name = "SplitOne";
+		splitOneBtn.Position = new UDim2(0.53, 0, 0, 30);
+		splitOneBtn.Size = new UDim2(0.42, 0, 0, 55);
+		splitOneBtn.Text = "Split One";
+		splitOneBtn.TextSize = 16;
+		splitOneBtn.BackgroundColor3 = new Color3(0.7, 0.45, 0.2);
+		splitOneBtn.TextColor3 = new Color3(1, 1, 1);
+		splitOneBtn.Font = Enum.Font.GothamBold;
+		splitOneBtn.ZIndex = 12;
+		splitOneBtn.Parent = this.splitPopupFrame;
+		splitOneBtn.MouseButton1Click.Connect(() => {
+			this.hideSplitPopup();
+			if (this.onSplitChoiceCallback) this.onSplitChoiceCallback(false);
+		});
+	}
+
+	showSplitPopup(): void {
+		this.splitPopupOverlay.Visible = true;
+		this.splitPopupFrame.Visible = true;
+	}
+
+	hideSplitPopup(): void {
+		this.splitPopupOverlay.Visible = false;
+		this.splitPopupFrame.Visible = false;
+	}
+
+	setOnSplitChoice(callback: (moveAll: boolean) => void): void {
+		this.onSplitChoiceCallback = callback;
+	}
+
 	private hideAll(): void {
 		this.turnLabel.Visible = false;
 		this.statusLabel.Visible = false;
 		this.whiteBowlLabel.Visible = false;
 		this.blackBowlLabel.Visible = false;
+		this.timerLabel.Visible = false;
 		this.bowlButton.Visible = false;
 		this.gameOverFrame.Visible = false;
 		this.searchingLabel.Visible = false;
+		this.splitPopupOverlay.Visible = false;
+		this.splitPopupFrame.Visible = false;
 	}
 
 	showSearching(): void {
@@ -221,6 +323,18 @@ export class UIController implements OnStart {
 		}
 
 		this.gameOverText.Text = resultText;
+	}
+
+	updateTimer(remainingSeconds: number): void {
+		const seconds = math.ceil(remainingSeconds);
+		this.timerLabel.Text = `${seconds}s`;
+		this.timerLabel.Visible = true;
+
+		if (seconds <= 10) {
+			this.timerLabel.TextColor3 = new Color3(1, 0.2, 0.2);
+		} else {
+			this.timerLabel.TextColor3 = new Color3(1, 1, 1);
+		}
 	}
 
 	showDrawOffer(): void {
