@@ -56,22 +56,14 @@ export class BoardService {
 				} else {
 					setCellPieces(result, to, []);
 				}
-				// Queen moves to the target if stack is cleared
+
+				// Per HOW_TO_PLAY.md: "Queen destroys one Guard per capture (must capture multiple times to clear)"
+				// Queen removes one guard from the stack. She only occupies the cell once all guards are cleared.
 				if (remainingStack === 0) {
 					removePieceFromCell(result, from, movingPiece.id);
 					addPieceToCell(result, to, movingPiece);
 					events.push({ type: "moved", pieceId: movingPiece.id, from, to });
 				} else {
-					// Queen stays if stack not cleared (queen attacks but doesn't move through)
-					// Actually per rules, queen captures = stops on that space with remaining stack removed one
-					// The queen occupies the space, reducing the stack by 1
-					// If stack remains, queen cannot enter — she stops before
-					// Re-reading rules: "Queen destroys one Guard per capture (must capture multiple times to clear)"
-					// This means the queen stops at the space and removes one guard. If stack remains, the queen doesn't enter.
-					// Actually, the queen stops one space before if the stack isn't cleared.
-					// Let's re-interpret: Queen slides until hitting a piece. If it's a guard stack, she captures one guard.
-					// She doesn't move onto the space if guards remain.
-					// We need to NOT move the queen if guards remain on the target.
 					events.push({
 						type: "stackCombat",
 						at: to,
@@ -144,15 +136,31 @@ export class BoardService {
 			targetPieces[0].owner === movingPiece.owner &&
 			movingPiece.kind === PieceKind.Guard
 		) {
-			// Stacking: move guard onto friendly guard stack
-			removePieceFromCell(result, from, movingPiece.id);
-			addPieceToCell(result, to, movingPiece);
-			events.push({ type: "moved", pieceId: movingPiece.id, from, to });
+			// Stacking: move guard(s) onto friendly guard stack
+			if (sourcePieces.size() > 1) {
+				setCellPieces(result, from, []);
+				for (const p of sourcePieces) {
+					addPieceToCell(result, to, p);
+					events.push({ type: "moved", pieceId: p.id, from, to });
+				}
+			} else {
+				removePieceFromCell(result, from, movingPiece.id);
+				addPieceToCell(result, to, movingPiece);
+				events.push({ type: "moved", pieceId: movingPiece.id, from, to });
+			}
 		} else {
-			// Simple move to empty cell
-			removePieceFromCell(result, from, movingPiece.id);
-			addPieceToCell(result, to, movingPiece);
-			events.push({ type: "moved", pieceId: movingPiece.id, from, to });
+			// Simple move to empty cell — move entire stack for guards
+			if (sourcePieces.size() > 1 && movingPiece.kind === PieceKind.Guard) {
+				setCellPieces(result, from, []);
+				setCellPieces(result, to, sourcePieces);
+				for (const p of sourcePieces) {
+					events.push({ type: "moved", pieceId: p.id, from, to });
+				}
+			} else {
+				removePieceFromCell(result, from, movingPiece.id);
+				addPieceToCell(result, to, movingPiece);
+				events.push({ type: "moved", pieceId: movingPiece.id, from, to });
+			}
 		}
 
 		return { board: result, events };

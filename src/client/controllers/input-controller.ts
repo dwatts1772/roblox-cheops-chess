@@ -1,13 +1,14 @@
 import { Controller, OnStart } from "@flamework/core";
-import { Players, UserInputService } from "@rbxts/services";
+import { Players } from "@rbxts/services";
 import { BoardController } from "./board-controller";
-import { cellKey, getCellPieces, findPiece, getPlayerState } from "shared/board/board-utils";
-import { parseKey } from "shared/board/board-utils";
-import { CellPosition, GameState, MoveType, PieceKind, PlayerAction, PlayerColor } from "shared/types";
+import { UIController } from "./ui-controller";
+import { cellKey, getCellPieces, parseKey } from "shared/board/board-utils";
+import { CellPosition, MoveType, PieceKind, PlayerAction } from "shared/types";
 
 @Controller()
 export class InputController implements OnStart {
 	private boardController!: BoardController;
+	private uiController!: UIController;
 	private gameController!: import("./game-controller").GameController;
 
 	private selectedPieceId?: string;
@@ -16,14 +17,21 @@ export class InputController implements OnStart {
 	private legalDrops: CellPosition[] = [];
 	private isDropMode = false;
 	private isLocked = false;
+	private isStackSelection = false;
+	private stackMoveAll = true;
 
-	constructor(boardController: BoardController) {
+	constructor(boardController: BoardController, uiController: UIController) {
 		this.boardController = boardController;
+		this.uiController = uiController;
 	}
 
 	onStart(): void {
 		const mouse = Players.LocalPlayer.GetMouse();
 		mouse.Button1Down.Connect(() => this.handleClick(mouse));
+
+		this.uiController.setOnSplitChoice((moveAll) => {
+			this.handleSplitChoice(moveAll);
+		});
 	}
 
 	setGameController(controller: import("./game-controller").GameController): void {
@@ -40,7 +48,6 @@ export class InputController implements OnStart {
 			return;
 		}
 
-		// Check if we clicked a cell or a child of a cell
 		const clickedPart = target.IsA("Part") ? target : target.FindFirstAncestorOfClass("Part");
 		if (!clickedPart) {
 			this.clearSelection();
@@ -63,50 +70,51 @@ export class InputController implements OnStart {
 			return;
 		}
 
-		// If a cell is highlighted (legal move), execute the move
 		if (this.selectedPieceId && this.boardController.isHighlighted(key)) {
 			this.executeMove(pos);
 			return;
 		}
 
-		// Check if clicking a cell with our piece
 		const pieces = getCellPieces(state.board, pos);
 		if (pieces.size() > 0 && pieces[0].owner === myColor) {
-			this.selectPiece(pos, pieces, state);
+			this.selectPiece(pos, pieces);
 			return;
 		}
 
 		this.clearSelection();
 	}
 
-	private selectPiece(pos: CellPosition, pieces: import("shared/types").PieceData[], state: GameState): void {
+	private selectPiece(pos: CellPosition, pieces: import("shared/types").PieceData[]): void {
 		this.clearSelection();
-
 		if (pieces.size() === 0) return;
 
 		this.selectedCell = pos;
 		this.selectedPieceId = pieces[0].id;
 
-		// Request legal moves from server
-		this.gameController.requestLegalMoves(pieces[0].id);
+		if (pieces.size() > 1 && pieces[0].kind === PieceKind.Guard) {
+			this.isStackSelection = true;
+			this.uiController.showSplitPopup();
+		} else {
+			this.isStackSelection = false;
+			this.gameController.requestLegalMoves(pieces[0].id);
+		}
+	}
+
+	private handleSplitChoice(moveAll: boolean): void {
+		if (!this.selectedCell || !this.isStackSelection) return;
+
+		this.stackMoveAll = moveAll;
+		this.gameController.requestLegalStackMoves(this.selectedCell, moveAll);
 	}
 
 	private executeMove(target: CellPosition): void {
 		if (!this.selectedPieceId || !this.selectedCell) return;
 
-		const state = this.gameController.getCurrentState();
-		if (!state) return;
-
-		const sourcePieces = getCellPieces(state.board, this.selectedCell);
-
 		let action: PlayerAction;
 
-		if (sourcePieces.size() > 1 && sourcePieces[0].kind === PieceKind.Guard) {
-			// Stack: for now default to full stack move
-			// TODO: Add UI for split choice
+		if (this.isStackSelection && !this.stackMoveAll) {
 			action = {
-				type: MoveType.Move,
-				pieceId: this.selectedPieceId,
+				type: MoveType.SplitMove,
 				from: this.selectedCell,
 				to: target,
 			};
@@ -153,6 +161,13 @@ export class InputController implements OnStart {
 		this.boardController.highlightLegalMoves(moves);
 	}
 
+	onLegalStackMovesReceived(col: number, row: number, moves: CellPosition[]): void {
+		if (!this.selectedCell) return;
+		if (this.selectedCell.col !== col || this.selectedCell.row !== row) return;
+		this.legalMoves = moves;
+		this.boardController.highlightLegalMoves(moves);
+	}
+
 	onLegalDropsReceived(drops: CellPosition[]): void {
 		this.legalDrops = drops;
 		this.boardController.highlightDropCells(drops);
@@ -164,6 +179,9 @@ export class InputController implements OnStart {
 		this.legalMoves = [];
 		this.legalDrops = [];
 		this.isDropMode = false;
+		this.isStackSelection = false;
+		this.stackMoveAll = true;
+		this.uiController.hideSplitPopup();
 		this.boardController.clearHighlights();
 	}
 

@@ -1,0 +1,15 @@
+{
+	"compilerOptions": {
+		"target": "ESNext",
+		"module": "ESNext",
+		"moduleResolution": "Bundler",
+		"strict": true,
+		"esModuleInterop": true,
+		"skipLibCheck": true,
+		"baseUrl": "src",
+		"paths": {
+			"shared/*": ["shared/*"]
+		}
+	},
+	"include": ["src/shared/**/*.ts", "src/shared/**/*.test.ts"]
+}

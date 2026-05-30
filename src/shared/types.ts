@@ -168,3 +168,8 @@ export interface SerializedCellPosition {
 }
 
 export type SerializedPlayerAction = PlayerAction;
+
+export interface TimerConfig {
+	enabled: boolean;
+	moveTimeSeconds: number;
+}

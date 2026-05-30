@@ -230,6 +230,16 @@ export class BoardController implements OnStart {
 				let part = this.pieceParts.get(piece.id);
 				if (!part) {
 					part = this.createPiecePart(piece, adjustedWorldPos);
+				} else {
+					const h = part.Size.X;
+					const targetCFrame = new CFrame(
+						adjustedWorldPos.X,
+						adjustedWorldPos.Y + CELL_HEIGHT / 2 + h / 2,
+						adjustedWorldPos.Z,
+					).mul(CFrame.Angles(0, 0, math.rad(90)));
+
+					const tweenInfo = new TweenInfo(0.2, Enum.EasingStyle.Quad);
+					TweenService.Create(part, tweenInfo, { CFrame: targetCFrame }).Play();
 				}
 			}
 		}
